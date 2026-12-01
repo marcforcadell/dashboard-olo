@@ -232,6 +232,15 @@
     .kpi-delta.down { color: var(--danger); }
     .kpi-delta.neutral { color: var(--muted); }
 
+    /* Comparativa estructurada a les targetes KPI */
+    .kpi-cmp { margin-top: 12px; font-family: var(--mono); }
+    .cmp-main { font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .cmp-main small { font-size: 11px; font-weight: 400; color: var(--muted); }
+    .cmp-main.up   { color: var(--accent); }
+    .cmp-main.down { color: var(--danger); }
+    .cmp-main.neutral { color: var(--muted); }
+    .cmp-line { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
     /* ── Section header ── */
     .section-header {
       display: flex;
@@ -794,17 +803,17 @@
       <div class="kpi-card">
         <div class="kpi-label">Avui</div>
         <div class="kpi-value" id="kpi-today"><span class="currency">€</span><span id="val-today">—</span></div>
-        <div class="kpi-sub" id="sub-today">— transaccions</div>
+        <div class="kpi-cmp" id="sub-today">— transaccions</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Aquesta setmana</div>
         <div class="kpi-value" id="kpi-week"><span class="currency">€</span><span id="val-week">—</span></div>
-        <div class="kpi-delta neutral" id="delta-week">— vs setmana passada</div>
+        <div class="kpi-cmp" id="delta-week">— vs setmana passada</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Tiquet mitjà</div>
         <div class="kpi-value" id="kpi-avg"><span class="currency">€</span><span id="val-avg">—</span></div>
-        <div class="kpi-sub" id="sub-avg">aquesta setmana</div>
+        <div class="kpi-cmp" id="sub-avg">aquesta setmana</div>
       </div>
     </div>
 
@@ -1301,6 +1310,19 @@
     }
   }
 
+  function pctFmt(p) {
+    const n = parseFloat(p);
+    return `${n>=0?'+':'−'}${Math.abs(n).toFixed(1).replace('.',',')}%`;
+  }
+  // Comparativa: línia principal (% amb color) + línies de referència en gris
+  function kpiCmp(pct, label, lines) {
+    const n = parseFloat(pct);
+    const cls = n>=0 ? 'up' : 'down';
+    const arrow = n>=0 ? '▲' : '▼';
+    return `<div class="cmp-main ${cls}">${arrow} ${pctFmt(n)} <small>${label}</small></div>` +
+      lines.map(l => `<div class="cmp-line">${l}</div>`).join('');
+  }
+
   function renderWithShift(raw) {
     const { todayTxns, thisWeekTxns, lastWeekTxns, w2Txns, w3Txns, w4Txns,
             sd1Txns, sd2Txns, sd3Txns, sd4Txns, today, thisWeek, lastWeek, todayDow } = raw;
@@ -1328,11 +1350,13 @@
       const pct = ((todayTotal - sdRef) / sdRef * 100).toFixed(1);
       const sign = pct >= 0 ? '+' : '';
       const cls  = pct >= 0 ? 'up' : 'down';
-      document.getElementById('sub-today').innerHTML =
-        `${todayF.length} tiquets${shiftSuffix} · vs ${dowName.toLowerCase()}s <span class="kpi-delta ${cls}" style="display:inline">${sign}${pct}%</span> (€${fmt(sdRef)})`;
+      document.getElementById('sub-today').innerHTML = kpiCmp(pct,
+        `vs ${dowName.toLowerCase()} habituals`,
+        [`mitjana últims 4 ${dowName.toLowerCase()}: €${fmt(sdRef)}`,
+         `${todayF.length} tiquets${shiftSuffix}`]);
     } else {
-      document.getElementById('sub-today').textContent =
-        `${todayF.length} transacci${todayF.length===1?'ó':'ons'}${shiftSuffix}`;
+      document.getElementById('sub-today').innerHTML =
+        `<div class="cmp-line">${todayF.length} transacci${todayF.length===1?'ó':'ons'}${shiftSuffix}</div>`;
     }
 
     // ── KPI: this week
@@ -1354,12 +1378,11 @@
       const pctE = ((thisWeekTotal-lastWeekSameTotal)/lastWeekSameTotal*100).toFixed(1);
       const pctT = lastWeekSameDays.length>0?((thisWeekF.length-lastWeekSameDays.length)/lastWeekSameDays.length*100).toFixed(1):null;
       const sign = pctE>=0?'+':''; const signT = pctT!==null&&pctT>=0?'+':'';
-      const tixStr = pctT!==null?` · ${thisWeekF.length} tiquets (${signT}${pctT}%)`:'';
-      deltaEl.innerHTML = `${sign}${pctE}% vs set. passada (${daysLabel}${shiftSuffix} · €${fmt(lastWeekSameTotal)})${tixStr}`;
-      deltaEl.className = 'kpi-delta '+(pctE>=0?'up':'down');
+      const tixStr = pctT!==null?`${thisWeekF.length} tiquets (${pctFmt(pctT)} vs ${lastWeekSameDays.length})`:`${thisWeekF.length} tiquets`;
+      deltaEl.innerHTML = kpiCmp(pctE, 'vs setmana passada',
+        [`mateixos dies (${daysLabel}${shiftSuffix}): €${fmt(lastWeekSameTotal)}`, tixStr]);
     } else {
-      deltaEl.textContent = 'Sense dades setmana passada';
-      deltaEl.className = 'kpi-delta neutral';
+      deltaEl.innerHTML = `<div class="cmp-line">Sense dades setmana passada</div>`;
     }
 
     // ── KPI: avg ticket
@@ -1370,10 +1393,10 @@
     if (ref4Avg>0) {
       const pct = ((avgVal-ref4Avg)/ref4Avg*100).toFixed(1);
       const sign = pct>=0?'+':''; const cls = pct>=0?'up':'down';
-      document.getElementById('sub-avg').innerHTML =
-        `${thisWeekF.length} tiquets${shiftSuffix} · ref. 4 set. <span class="kpi-delta ${cls}" style="display:inline">${sign}${pct}%</span> (€${fmt(ref4Avg)})`;
+      document.getElementById('sub-avg').innerHTML = kpiCmp(pct, 'vs mitjana 4 setmanes',
+        [`mitjana 4 setmanes: €${fmt(ref4Avg)}`, `${thisWeekF.length} tiquets${shiftSuffix} aquesta setmana`]);
     } else {
-      document.getElementById('sub-avg').textContent = `${thisWeekF.length} transaccions${shiftSuffix}`;
+      document.getElementById('sub-avg').innerHTML = `<div class="cmp-line">${thisWeekF.length} transaccions${shiftSuffix}</div>`;
     }
 
     // ── Chart vendes per dia
