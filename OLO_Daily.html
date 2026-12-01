@@ -233,7 +233,7 @@
     .kpi-delta.neutral { color: var(--muted); }
 
     /* Comparativa estructurada a les targetes KPI */
-    .kpi-cmp { margin-top: 12px; font-family: var(--mono); }
+    .kpi-cmp { margin-top: 12px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
     .cmp-main { font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     .cmp-main small { font-size: 11px; font-weight: 400; color: var(--muted); }
     .cmp-main.up   { color: var(--accent); }
@@ -249,13 +249,53 @@
       margin-bottom: 14px;
     }
 
+    .section-header { margin-top: 36px; flex-wrap: wrap; }
+    .section-header.first { margin-top: 0; }
+
     .section-title {
       font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.2em;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
+      color: var(--text);
+    }
+    .section-note {
+      font-family: var(--mono);
+      font-size: 11px;
       color: var(--muted);
     }
+
+    /* Parelles de targetes (dada + objectiu) */
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .pair > .kpi-card, .pair > .goal-card { margin-bottom: 0; }
+    @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+    #mgoal-card { margin-bottom: 16px; }
+    .chart-card { margin-bottom: 16px; }
+    .chart-card > .chart-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .proj-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .proj-grid .kpi-label { margin-bottom: 6px; }
+    .proj-num { font-family: var(--mono); font-size: 26px; font-weight: 600; color: var(--text); }
+    @media (max-width: 700px) { .proj-grid { grid-template-columns: 1fr 1fr; } }
+    .peak-line { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .peak-val { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--accent); }
 
     .section-line {
       flex: 1;
@@ -798,49 +838,53 @@
 <div id="dashboard">
   <main>
 
-    <!-- KPI row -->
-    <div class="kpi-row">
+    <!-- ═════════ 1 · AVUI ═════════ -->
+    <div class="section-header first">
+      <span class="section-title">Avui</span>
+      <span class="section-note">com va el dia · segueix el torn triat a dalt</span>
+      <div class="section-line"></div>
+    </div>
+    <div class="pair">
       <div class="kpi-card">
-        <div class="kpi-label">Avui</div>
+        <div class="kpi-label">Vendes d'avui</div>
         <div class="kpi-value" id="kpi-today"><span class="currency">€</span><span id="val-today">—</span></div>
         <div class="kpi-cmp" id="sub-today">— transaccions</div>
       </div>
+
+      <div class="goal-card" id="goal-card">
+        <div class="goal-header">
+          <span class="goal-label">Objectiu del dia</span>
+          <div class="goal-edit">
+            <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">€</span>
+            <input type="number" class="goal-input" id="goal-input" placeholder="600" min="0" step="10" />
+            <button class="goal-save" onclick="saveGoal()">DESAR</button>
+          </div>
+        </div>
+        <div class="goal-numbers">
+          <span class="goal-current">€<span id="goal-current-val">—</span></span>
+          <span class="goal-target">/ €<span id="goal-target-val">—</span></span>
+          <span class="goal-pct" id="goal-pct">—</span>
+        </div>
+        <div class="goal-bar-track">
+          <div class="goal-bar-fill" id="goal-bar" style="width:0%"></div>
+        </div>
+        <div class="goal-alert" id="goal-alert">Configura un objectiu diari per veure la projecció.</div>
+      </div>
+    </div>
+
+    <!-- ═════════ 2 · AQUESTA SETMANA ═════════ -->
+    <div class="section-header">
+      <span class="section-title">Aquesta setmana</span>
+      <span class="section-note">de dilluns a diumenge · comparada amb la setmana passada</span>
+      <div class="section-line"></div>
+    </div>
+    <div class="pair">
       <div class="kpi-card">
-        <div class="kpi-label">Aquesta setmana</div>
+        <div class="kpi-label">Vendes de la setmana</div>
         <div class="kpi-value" id="kpi-week"><span class="currency">€</span><span id="val-week">—</span></div>
         <div class="kpi-cmp" id="delta-week">— vs setmana passada</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Tiquet mitjà</div>
-        <div class="kpi-value" id="kpi-avg"><span class="currency">€</span><span id="val-avg">—</span></div>
-        <div class="kpi-cmp" id="sub-avg">aquesta setmana</div>
-      </div>
-    </div>
 
-    <!-- Chart -->
-    <!-- Objectiu diari -->
-    <div class="goal-card" id="goal-card">
-      <div class="goal-header">
-        <span class="goal-label">Objectiu del dia</span>
-        <div class="goal-edit">
-          <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">€</span>
-          <input type="number" class="goal-input" id="goal-input" placeholder="600" min="0" step="10" />
-          <button class="goal-save" onclick="saveGoal()">DESAR</button>
-        </div>
-      </div>
-      <div class="goal-numbers">
-        <span class="goal-current">€<span id="goal-current-val">—</span></span>
-        <span class="goal-target">/ €<span id="goal-target-val">—</span></span>
-        <span class="goal-pct" id="goal-pct">—</span>
-      </div>
-      <div class="goal-bar-track">
-        <div class="goal-bar-fill" id="goal-bar" style="width:0%"></div>
-      </div>
-      <div class="goal-alert" id="goal-alert">Configura un objectiu diari per veure la projecció.</div>
-    </div>
-
-    <!-- Objectius setmanal i mensual (amb IVA, com a SumUp) -->
-    <div class="goals-row">
       <div class="goal-card" id="wgoal-card">
         <div class="goal-header">
           <span class="goal-label">Objectiu de la setmana</span>
@@ -856,30 +900,23 @@
         </div>
         <div class="goal-alert" id="wgoal-alert">Carregant…</div>
       </div>
+    </div>
 
-      <div class="goal-card" id="mgoal-card">
-        <div class="goal-header">
-          <span class="goal-label">Objectiu del mes</span>
-        </div>
-        <div class="goal-numbers">
-          <span class="goal-current">€<span id="mgoal-current-val">—</span></span>
-          <span class="goal-target">/ €<span id="mgoal-target-val">—</span></span>
-          <span class="goal-pct" id="mgoal-pct">—</span>
-        </div>
-        <div class="goal-sub" id="mgoal-sub">—</div>
-        <div class="goal-bar-track">
-          <div class="goal-bar-fill" id="mgoal-bar" style="width:0%"></div>
-        </div>
-        <div class="goal-alert" id="mgoal-alert">Carregant…</div>
+    <div class="pair">
+      <div class="kpi-card">
+        <div class="kpi-label">Tiquet mitjà de la setmana</div>
+        <div class="kpi-value" id="kpi-avg"><span class="currency">€</span><span id="val-avg">—</span></div>
+        <div class="kpi-cmp" id="sub-avg">aquesta setmana</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Millor dia de la setmana</div>
+        <div class="kpi-value" style="font-size:28px" id="val-bestday">—</div>
+        <div class="kpi-cmp"><div class="cmp-line" id="sub-bestday">per volum de vendes</div></div>
       </div>
     </div>
 
-    <div class="section-header">
-      <span class="section-title">Vendes per dia — últimes 2 setmanes</span>
-      <div class="section-line"></div>
-    </div>
-
     <div class="chart-card">
+      <div class="chart-title">Vendes i tiquets per dia · setmana actual vs passada</div>
       <div class="chart-legend">
         <div class="legend-item">
           <div class="legend-dot" style="background: var(--accent)"></div>
@@ -903,83 +940,91 @@
       </div>
     </div>
 
-    <!-- Fila KPI 2 -->
-    <div class="kpi-row-2">
-
-      <div class="kpi-card">
-        <div class="kpi-label">Hora punta (mitjana setmana)</div>
-        <div class="kpi-value" style="font-size:28px" id="val-peak">—</div>
-        <div class="kpi-sub" id="sub-peak">tram de 15 min amb més vendes</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Millor dia (setmana actual)</div>
-        <div class="kpi-value" style="font-size:28px" id="val-bestday">—</div>
-        <div class="kpi-sub" id="sub-bestday">per volum de vendes</div>
-      </div>
-    </div>
-
-    <!-- Charts secundaris -->
+    <!-- ═════════ 3 · AQUEST MES ═════════ -->
     <div class="section-header">
-      <span class="section-title">Hora punta — mitjana setmanal per trams de 15 min</span>
+      <span class="section-title">Aquest mes</span>
+      <span class="section-note">objectiu mensual i projecció a final de mes</span>
       <div class="section-line"></div>
     </div>
-    <div class="chart-card" style="margin-bottom:24px">
-      <div class="chart-wrap" style="height:180px">
-        <canvas id="heatChart"></canvas>
+    <div class="goal-card" id="mgoal-card">
+      <div class="goal-header">
+        <span class="goal-label">Objectiu del mes</span>
       </div>
+      <div class="goal-numbers">
+        <span class="goal-current">€<span id="mgoal-current-val">—</span></span>
+        <span class="goal-target">/ €<span id="mgoal-target-val">—</span></span>
+        <span class="goal-pct" id="mgoal-pct">—</span>
+      </div>
+      <div class="goal-sub" id="mgoal-sub">—</div>
+      <div class="goal-bar-track">
+        <div class="goal-bar-fill" id="mgoal-bar" style="width:0%"></div>
+      </div>
+      <div class="goal-alert" id="mgoal-alert">Carregant…</div>
     </div>
 
-    <div class="section-header">
-      <span class="section-title">Tiquet mitjà per dia de la setmana</span>
-      <div class="section-line"></div>
-    </div>
-    <div class="chart-card" style="margin-bottom:24px">
-      <div class="chart-wrap" style="height:160px">
-        <canvas id="avgDayChart"></canvas>
-      </div>
-    </div>
-
-    <!-- Chart evolució fusionat -->
-    <div class="section-header" style="margin-top:8px">
-      <span class="section-title">Evolució setmanal — € totals, tiquet mitjà i tiquets</span>
-      <div class="section-line"></div>
-    </div>
-    <div class="chart-card" style="margin-bottom:24px">
-      <div class="chart-wrap" style="height:200px; position:relative">
-        <canvas id="avgTrendChart"></canvas>
-        <div id="avgTrendLoading" class="state-msg" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">Carregant...</div>
-      </div>
-    </div>
-
-    <!-- Projecció mensual -->
-    <div class="section-header">
-      <span class="section-title">Projecció mensual</span>
-      <div class="section-line"></div>
-    </div>
-    <div class="chart-card" style="margin-bottom:24px">
-      <div style="display:flex; gap:32px; align-items:flex-start; flex-wrap:wrap; margin-bottom:16px">
+    <div class="chart-card">
+      <div class="chart-title">Projecció a final de mes</div>
+      <div class="proj-grid">
         <div>
-          <div class="kpi-label" style="margin-bottom:6px">Acumulat mes actual</div>
-          <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--text)">€<span id="proj-actual">—</span></div>
+          <div class="kpi-label">Acumulat del mes</div>
+          <div class="proj-num">€<span id="proj-actual">—</span></div>
         </div>
         <div>
-          <div class="kpi-label" style="margin-bottom:6px">Projecció final de mes</div>
-          <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--accent)">€<span id="proj-total">—</span></div>
-          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px" id="proj-sub">— dies laborables restants</div>
+          <div class="kpi-label">Projecció final</div>
+          <div class="proj-num" style="color:var(--accent)">€<span id="proj-total">—</span></div>
+          <div class="cmp-line" id="proj-sub">— dies laborables restants</div>
         </div>
         <div>
-          <div class="kpi-label" style="margin-bottom:6px">Mitjana diària (dies oberts)</div>
-          <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--text)">€<span id="proj-daily">—</span></div>
+          <div class="kpi-label">Desviació vs objectiu</div>
+          <div class="proj-num" style="color:var(--muted)" id="proj-dev">—</div>
+          <div class="cmp-line" id="proj-dev-sub">objectiu —</div>
         </div>
         <div>
-          <div class="kpi-label" style="margin-bottom:6px">Desviació vs objectiu</div>
-          <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--muted)" id="proj-dev">—</div>
-          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px" id="proj-dev-sub">objectiu —</div>
+          <div class="kpi-label">Mitjana diària</div>
+          <div class="proj-num">€<span id="proj-daily">—</span></div>
+          <div class="cmp-line">només dies oberts</div>
         </div>
       </div>
       <div class="chart-wrap" style="height:140px; position:relative">
         <canvas id="monthChart"></canvas>
         <div id="monthLoading" class="state-msg" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">Carregant...</div>
+      </div>
+    </div>
+
+    <!-- ═════════ 4 · PATRONS ═════════ -->
+    <div class="section-header">
+      <span class="section-title">Patrons</span>
+      <span class="section-note">quan venem més · mitjana de les últimes setmanes</span>
+      <div class="section-line"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Hora punta · vendes per trams de 15 min</div>
+      <div class="peak-line">
+        <span class="kpi-label" style="margin:0">Tram més fort</span>
+        <span class="peak-val" id="val-peak">—</span>
+        <span class="cmp-line" style="margin:0" id="sub-peak">tram de 15 min amb més vendes</span>
+      </div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="heatChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Tiquet mitjà per dia de la setmana</div>
+      <div class="chart-wrap" style="height:160px">
+        <canvas id="avgDayChart"></canvas>
+      </div>
+    </div>
+
+    <!-- ═════════ 5 · EVOLUCIÓ ═════════ -->
+    <div class="section-header">
+      <span class="section-title">Evolució</span>
+      <span class="section-note">setmana a setmana · € totals, tiquet mitjà i nombre de tiquets</span>
+      <div class="section-line"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-wrap" style="height:200px; position:relative">
+        <canvas id="avgTrendChart"></canvas>
+        <div id="avgTrendLoading" class="state-msg" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">Carregant...</div>
       </div>
     </div>
 
