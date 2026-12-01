@@ -267,6 +267,7 @@
     }
 
     /* Parelles de targetes (dada + objectiu) */
+    .kpi-row-single { margin-bottom: 16px; }
     .pair {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -844,31 +845,11 @@
       <span class="section-note">com va el dia · segueix el torn triat a dalt</span>
       <div class="section-line"></div>
     </div>
-    <div class="pair">
+    <div class="kpi-row-single">
       <div class="kpi-card">
         <div class="kpi-label">Vendes d'avui</div>
         <div class="kpi-value" id="kpi-today"><span class="currency">€</span><span id="val-today">—</span></div>
         <div class="kpi-cmp" id="sub-today">— transaccions</div>
-      </div>
-
-      <div class="goal-card" id="goal-card">
-        <div class="goal-header">
-          <span class="goal-label">Objectiu del dia</span>
-          <div class="goal-edit">
-            <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">€</span>
-            <input type="number" class="goal-input" id="goal-input" placeholder="600" min="0" step="10" />
-            <button class="goal-save" onclick="saveGoal()">DESAR</button>
-          </div>
-        </div>
-        <div class="goal-numbers">
-          <span class="goal-current">€<span id="goal-current-val">—</span></span>
-          <span class="goal-target">/ €<span id="goal-target-val">—</span></span>
-          <span class="goal-pct" id="goal-pct">—</span>
-        </div>
-        <div class="goal-bar-track">
-          <div class="goal-bar-fill" id="goal-bar" style="width:0%"></div>
-        </div>
-        <div class="goal-alert" id="goal-alert">Configura un objectiu diari per veure la projecció.</div>
       </div>
     </div>
 
@@ -1382,7 +1363,6 @@
     const shiftSuffix = currentShift !== 'all' ? ` (${shiftLabel().toLowerCase()})` : '';
 
     // ── Objectiu diari
-    updateGoalUI(sumTransactions(todayF));
 
     // ── KPI: today
     const todayTotal = sumTransactions(todayF);
