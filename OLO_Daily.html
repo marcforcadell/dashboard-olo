@@ -883,16 +883,11 @@
       </div>
     </div>
 
-    <div class="pair">
+    <div class="kpi-row-single">
       <div class="kpi-card">
         <div class="kpi-label">Tiquet mitjà de la setmana</div>
         <div class="kpi-value" id="kpi-avg"><span class="currency">€</span><span id="val-avg">—</span></div>
         <div class="kpi-cmp" id="sub-avg">aquesta setmana</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Millor dia de la setmana</div>
-        <div class="kpi-value" style="font-size:28px" id="val-bestday">—</div>
-        <div class="kpi-cmp"><div class="cmp-line" id="sub-bestday">per volum de vendes</div></div>
       </div>
     </div>
 
@@ -1445,9 +1440,6 @@
     renderAvgDayChart(thisWeekF, lastWeekF);
 
     // ── Millor dia
-    const bestDayIdx = dataThis.indexOf(Math.max(...dataThis));
-    document.getElementById('val-bestday').textContent = chartDays[bestDayIdx]?.label || '—';
-    document.getElementById('sub-bestday').textContent = `€${fmt(dataThis[bestDayIdx]||0)}`;
 
     // ── Tendència i projecció en segon pla
     (async () => {
