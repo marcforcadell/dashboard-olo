@@ -962,6 +962,11 @@
           <div class="kpi-label" style="margin-bottom:6px">Mitjana diària (dies oberts)</div>
           <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--text)">€<span id="proj-daily">—</span></div>
         </div>
+        <div>
+          <div class="kpi-label" style="margin-bottom:6px">Desviació vs objectiu</div>
+          <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--muted)" id="proj-dev">—</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px" id="proj-dev-sub">objectiu —</div>
+        </div>
       </div>
       <div class="chart-wrap" style="height:140px; position:relative">
         <canvas id="monthChart"></canvas>
@@ -1590,6 +1595,16 @@
       }
     }
     paintPeriodGoal('mgoal', accumulated, goal, GOALS.month.net, cls, msg, '');
+
+    // Desviació de la projecció respecte a l'objectiu (targeta "Projecció mensual")
+    const dev = projection - goal;
+    const devPct = dev / goal * 100;
+    const sign = dev >= 0 ? '+' : '−';
+    const devEl = document.getElementById('proj-dev');
+    devEl.textContent = `${sign}€${fmt(Math.abs(dev))}`;
+    devEl.style.color = cls === 'ok' ? 'var(--accent)' : cls === 'warn' ? '#C4A85A' : 'var(--danger)';
+    document.getElementById('proj-dev-sub').textContent =
+      `${sign}${Math.abs(devPct).toFixed(1)}% · objectiu €${fmtInt(goal)}`;
   }
 
   function loadGoal() {
