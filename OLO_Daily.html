@@ -441,6 +441,23 @@
     .goal-alert.warn { color: #C4A85A; }
     .goal-alert.bad  { color: var(--danger); }
 
+    /* ── Objectius setmanal i mensual ── */
+    .goals-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .goals-row .goal-card { margin-bottom: 0; }
+    @media (max-width: 700px) { .goals-row { grid-template-columns: 1fr; } }
+    .goal-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
     /* ── Progress bar ── */
     .products-loading {
       padding: 20px 24px;
@@ -811,6 +828,41 @@
         <div class="goal-bar-fill" id="goal-bar" style="width:0%"></div>
       </div>
       <div class="goal-alert" id="goal-alert">Configura un objectiu diari per veure la projecció.</div>
+    </div>
+
+    <!-- Objectius setmanal i mensual (amb IVA, com a SumUp) -->
+    <div class="goals-row">
+      <div class="goal-card" id="wgoal-card">
+        <div class="goal-header">
+          <span class="goal-label">Objectiu de la setmana</span>
+        </div>
+        <div class="goal-numbers">
+          <span class="goal-current">€<span id="wgoal-current-val">—</span></span>
+          <span class="goal-target">/ €<span id="wgoal-target-val">—</span></span>
+          <span class="goal-pct" id="wgoal-pct">—</span>
+        </div>
+        <div class="goal-sub" id="wgoal-sub">—</div>
+        <div class="goal-bar-track">
+          <div class="goal-bar-fill" id="wgoal-bar" style="width:0%"></div>
+        </div>
+        <div class="goal-alert" id="wgoal-alert">Carregant…</div>
+      </div>
+
+      <div class="goal-card" id="mgoal-card">
+        <div class="goal-header">
+          <span class="goal-label">Objectiu del mes</span>
+        </div>
+        <div class="goal-numbers">
+          <span class="goal-current">€<span id="mgoal-current-val">—</span></span>
+          <span class="goal-target">/ €<span id="mgoal-target-val">—</span></span>
+          <span class="goal-pct" id="mgoal-pct">—</span>
+        </div>
+        <div class="goal-sub" id="mgoal-sub">—</div>
+        <div class="goal-bar-track">
+          <div class="goal-bar-fill" id="mgoal-bar" style="width:0%"></div>
+        </div>
+        <div class="goal-alert" id="mgoal-alert">Carregant…</div>
+      </div>
     </div>
 
     <div class="section-header">
@@ -1283,6 +1335,8 @@
     document.getElementById('val-week').textContent = fmt(thisWeekTotal);
     const todayKey     = localDateKey(new Date());
     const daysElapsed  = thisWeek.days.findIndex(d => d.key === todayKey) + 1;
+    // Objectiu setmanal: tot el dia (sense filtre de torn)
+    updateWeekGoalUI(sumTransactions(thisWeekTxns), daysElapsed, currentShift !== 'all');
     const lastWeekSameDays = lastWeekF.filter(t => {
       const key = localDateKey(new Date(t.timestamp));
       const idx = lastWeek.days.findIndex(d => d.key === key);
@@ -1462,6 +1516,82 @@
   }
 
   // ── Objectiu diari ─────────────────────────────────────────
+  // ── Objectius setmanal i mensual ───────────────────────────────
+  // "gross" = amb IVA (és el que mostra SumUp i el que fa servir aquest dashboard)
+  // "net"   = sense IVA (només informatiu)
+  const GOALS = {
+    week:  { gross: 4050,  net: 3690  },
+    month: { gross: 17550, net: 15950 },
+  };
+
+  function fmtInt(n) {
+    return Number(n).toLocaleString('ca-ES', { maximumFractionDigits: 0 });
+  }
+
+  // Pinta una targeta d'objectiu (prefix 'wgoal' o 'mgoal')
+  function paintPeriodGoal(prefix, current, goal, netGoal, cls, msg, subExtra) {
+    const pctReal = goal > 0 ? current / goal * 100 : 0;
+    document.getElementById(prefix + '-current-val').textContent = fmt(current);
+    document.getElementById(prefix + '-target-val').textContent  = fmtInt(goal);
+    document.getElementById(prefix + '-sub').textContent =
+      `${fmtInt(netGoal)} € sense IVA${subExtra ? ' · ' + subExtra : ''}`;
+
+    const pctEl = document.getElementById(prefix + '-pct');
+    pctEl.textContent = pctReal.toFixed(0) + '%';
+    pctEl.className = 'goal-pct ' + cls;
+
+    const barEl = document.getElementById(prefix + '-bar');
+    barEl.style.width = Math.min(pctReal, 100) + '%';
+    barEl.style.background = cls === 'ok' ? 'var(--accent)' : cls === 'warn' ? '#C4A85A' : 'var(--danger)';
+
+    const alertEl = document.getElementById(prefix + '-alert');
+    alertEl.textContent = msg;
+    alertEl.className = 'goal-alert ' + cls;
+  }
+
+  // Setmana: sempre amb tot el dia (el filtre de torn no s'aplica a l'objectiu)
+  function updateWeekGoalUI(weekTotal, daysElapsed, shiftActive) {
+    const goal = GOALS.week.gross;
+    const pctReal = weekTotal / goal * 100;
+    const daysLeft = Math.max(8 - daysElapsed, 0); // dies que queden, avui inclòs
+    const expectedPct = (Math.max(daysElapsed - 1, 0) / 7) * 100; // dies ja tancats
+
+    let cls, msg;
+    if (pctReal >= 100) {
+      cls = 'ok';
+      msg = `✓ Objectiu setmanal assolit (${pctReal.toFixed(0)}%)`;
+    } else {
+      cls = pctReal >= expectedPct ? 'ok' : pctReal >= expectedPct * 0.85 ? 'warn' : 'bad';
+      const needed = (goal - weekTotal) / Math.max(daysLeft, 1);
+      msg = daysLeft > 1
+        ? `Calen €${fmt(needed)}/dia els ${daysLeft} dies que queden (avui inclòs)`
+        : `Per assolir-lo, avui calen €${fmt(goal - weekTotal)}`;
+    }
+    paintPeriodGoal('wgoal', weekTotal, goal, GOALS.week.net, cls, msg,
+      shiftActive ? 'compta tot el dia' : '');
+  }
+
+  // Mes: usa les dades de la projecció mensual
+  function updateMonthGoalUI(p) {
+    const goal = GOALS.month.gross;
+    const { accumulated, projection, daysRemaining } = p;
+    const pctReal = accumulated / goal * 100;
+    const projPct = projection / goal * 100;
+
+    let cls, msg;
+    if (pctReal >= 100) {
+      cls = 'ok';
+      msg = `✓ Objectiu mensual assolit (${pctReal.toFixed(0)}%)`;
+    } else {
+      cls = projPct >= 100 ? 'ok' : projPct >= 90 ? 'warn' : 'bad';
+      msg = `Projecció a final de mes: €${fmt(projection)} (${projPct.toFixed(0)}% de l'objectiu)`;
+      if (daysRemaining > 0) {
+        msg += ` · calen €${fmt((goal - accumulated) / daysRemaining)}/dia els ${daysRemaining} dies que queden`;
+      }
+    }
+    paintPeriodGoal('mgoal', accumulated, goal, GOALS.month.net, cls, msg, '');
+  }
+
   function loadGoal() {
     return parseFloat(localStorage.getItem('olo_goal') || '0');
   }
@@ -1922,6 +2052,7 @@
     document.getElementById('proj-total').textContent = fmt(projection);
     document.getElementById('proj-daily').textContent = fmt(dailyAvg);
     document.getElementById('proj-sub').textContent = `${daysRemaining} dies laborables restants`;
+    updateMonthGoalUI(projData);
 
     // Chart: barres reals + barres projeccions
     const ctx = document.getElementById('monthChart').getContext('2d');
