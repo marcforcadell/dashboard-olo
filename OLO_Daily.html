@@ -991,16 +991,15 @@
       </div>
     </div>
 
-    <!-- ═════════ 5 · EVOLUCIÓ ═════════ -->
+    <!-- ═════════ 5 · INGRESSOS PER DIA DE LA SETMANA ═════════ -->
     <div class="section-header">
-      <span class="section-title">Evolució</span>
-      <span class="section-note">setmana a setmana · € totals, tiquet mitjà i nombre de tiquets</span>
+      <span class="section-title">Ingressos per dia</span>
+      <span class="section-note">mitjana de les últimes 4 setmanes completes · només dies amb vendes</span>
       <div class="section-line"></div>
     </div>
     <div class="chart-card">
-      <div class="chart-wrap" style="height:200px; position:relative">
-        <canvas id="avgTrendChart"></canvas>
-        <div id="avgTrendLoading" class="state-msg" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">Carregant...</div>
+      <div class="chart-wrap" style="height:220px; position:relative">
+        <canvas id="weekdayRevChart"></canvas>
       </div>
     </div>
 
@@ -1066,6 +1065,7 @@
   let avgDayChartInstance = null;
   let trendChartInstance = null;
   let avgTrendChartInstance = null;
+  let weekdayRevChartInstance = null;
   let ticketsTrendChartInstance = null;
   let monthChartInstance = null;
 
@@ -1442,14 +1442,8 @@
     // ── Millor dia
 
     // ── Tendència i projecció en segon pla
-    (async () => {
-      try {
-        const weeklyData = await fetchWeeklyTrend(6);
-        renderTrendChart(weeklyData);
-        renderAvgTrendChart(weeklyData);
-        renderTicketsTrendChart(weeklyData);
-      } catch(e) { console.error('Tendència:', e); }
-    })();
+    renderWeekdayRevChart(ref4F);
+
     (async () => {
       try {
         const projData = await fetchMonthProjection();
@@ -1986,6 +1980,52 @@
         scales: {
           x: { grid: { display: false }, ticks: { color: '#6B6B60', font: { family: "'IBM Plex Mono', monospace", size: 10 } } },
           y: { grid: { color: '#1E1E1A' }, ticks: { color: '#6B6B60', font: { family: "'IBM Plex Mono', monospace", size: 9 }, callback: v => `€${fmt(v)}` } }
+        }
+      }
+    });
+  }
+
+  // Mitjana d'ingressos per dia de la setmana (0=Dl…6=Dg) sobre les últimes 4 setmanes completes.
+  // Només compten els dies amb vendes (p. ex. els dilluns de setmanes en què no s'obria no baixen la mitjana).
+  function renderWeekdayRevChart(txns) {
+    const el = document.getElementById('weekdayRevChart');
+    if (!el) return;
+    const ctx = el.getContext('2d');
+    if (weekdayRevChartInstance) weekdayRevChartInstance.destroy();
+
+    const byDay = groupByDay(txns);              // { 'YYYY-MM-DD': total }
+    const sums = Array(7).fill(0), days = Array(7).fill(0);
+    Object.entries(byDay).forEach(([key, total]) => {
+      if (!(total > 0)) return;
+      const dow = (new Date(key + 'T12:00:00').getDay() + 6) % 7;
+      sums[dow] += total; days[dow]++;
+    });
+    const avg = sums.map((v, i) => days[i] > 0 ? v / days[i] : null);
+    const labels = ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte','Diumenge'];
+    const best = Math.max(...avg.map(v => v || 0));
+    const colors = avg.map(v => v !== null && v === best ? 'rgba(107,174,214,0.95)' : 'rgba(107,174,214,0.5)');
+
+    weekdayRevChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ data: avg, backgroundColor: colors, borderRadius: 3, borderWidth: 0 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1A1A17', borderColor: '#2A2A26', borderWidth: 1,
+            titleColor: '#6B6B60', bodyColor: '#E8E6DF',
+            titleFont: { family: "'IBM Plex Mono', monospace", size: 10 },
+            bodyFont: { family: "'IBM Plex Mono', monospace", size: 12 },
+            callbacks: {
+              label: c => ` €${fmt(c.parsed.y ?? 0)} de mitjana`,
+              afterLabel: c => ` ${days[c.dataIndex]} ${days[c.dataIndex] === 1 ? 'dia' : 'dies'} amb vendes`
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#6B6B60', font: { family: "'IBM Plex Mono', monospace", size: 10 } } },
+          y: { beginAtZero: true, grid: { color: '#1E1E1A' }, ticks: { color: '#6B6B60', font: { family: "'IBM Plex Mono', monospace", size: 9 }, callback: v => `€${fmt(v)}` } }
         }
       }
     });
