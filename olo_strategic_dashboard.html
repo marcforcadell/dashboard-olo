@@ -595,6 +595,8 @@
     </div>
     <hr>
     <div class="config-grid">
+      <div class="config-field"><label>Break-even setmanal net (€)</label><input type="number" id="cfg_beWeek" placeholder="3690"></div>
+      <div class="config-field"><label>Rendible de veritat, setmanal net (€)</label><input type="number" id="cfg_beRent" placeholder="3864"></div>
       <div class="config-field"><label>Objectiu mensual net (€)</label><input type="number" id="cfg_goal" placeholder="18000"></div>
       <div class="config-field"><label>Data obertura</label><input type="text" id="cfg_opening" placeholder="2026-05-01"></div>
       <div class="config-field"><label>Token API SumUp</label><input type="text" id="cfg_token" placeholder="sup-sk-…"></div>
@@ -717,16 +719,20 @@ function handleManualFilesList(files) {
   });
 }
 function markLoaded() {} // ja no cal, es manté per compatibilitat
+// Break-even setmanal NET (sense IVA): 3.690 € = 4.050 € amb IVA (cobrir sous, lloguer, compres i despeses)
+// Rendible de veritat: 3.864 € net = 4.250 € amb IVA (inclou recuperar la inversió)
+function beWeekly()     { return +config.beWeek || 3690; }
+function beRentWeekly() { return +config.beRent || 3864; }
 function loadConfig() {
   const s = localStorage.getItem('olo_strat_v2');
   config = s ? JSON.parse(s) : {
     rent:1200, salaries:4500, ss:1200, utilities:350,
     gestor:150, insurance:80, other:200, cogs:35,
-    goal:18000, opening:'2026-05-01', token:'', merchant:''
+    goal:18000, beWeek:3690, beRent:3864, opening:'2026-05-01', token:'', merchant:''
   };
 }
 function saveConfig() {
-  ['rent','salaries','ss','utilities','gestor','insurance','other','cogs','goal']
+  ['rent','salaries','ss','utilities','gestor','insurance','other','cogs','goal','beWeek','beRent']
     .forEach(k => { const v = +document.getElementById('cfg_'+k).value; if(v) config[k]=v; });
   ['opening','token','merchant'].forEach(k => {
     const v = document.getElementById('cfg_'+k).value; if(v) config[k]=v;
@@ -736,9 +742,11 @@ function saveConfig() {
   if (vendesRows.length) processAndRender();
 }
 function openConfig() {
-  ['rent','salaries','ss','utilities','gestor','insurance','other','cogs','goal']
+  ['rent','salaries','ss','utilities','gestor','insurance','other','cogs','goal','beWeek','beRent']
     .forEach(k => document.getElementById('cfg_'+k).value = config[k]||'');
   ['opening','token','merchant'].forEach(k => document.getElementById('cfg_'+k).value = config[k]||'');
+  document.getElementById('cfg_beWeek').value = beWeekly();
+  document.getElementById('cfg_beRent').value = beRentWeekly();
   document.getElementById('configModal').classList.add('open');
 }
 function closeConfig() { document.getElementById('configModal').classList.remove('open'); }
@@ -942,6 +950,7 @@ function renderOverview(prodMap) {
   const partial = new Date(cur.week+'T00:00:00').getTime() + 7*864e5 > Date.now();
   const full = (partial && n>1) ? weeklyData.slice(0,-1) : weeklyData;
   const nf = full.length;
+  const beWeek = beWeekly(), beRent = beRentWeekly();
 
   const last  = full[nf-1];
   const prev  = nf>1 ? full[nf-2] : null;
@@ -952,12 +961,12 @@ function renderOverview(prodMap) {
   const gm4   = last4.reduce((s,w)=>s+w.grossMargin,0);
   const tix4  = last4.reduce((s,w)=>s+w.tickets,0);
   const avg4  = rev4/k4;
-  const net4w = gm4/k4 - fixedW;               // resultat net setmanal mitjà
+  const net4w = avg4 - beWeek;                 // marge sobre el break-even (a la setmana)
+  const cumDiff = full.reduce((s,w)=>s+(w.revenue-beWeek),0);
   const tixAvg4 = tix4 ? rev4/tix4 : 0;
   const prev4 = full.slice(-8,-4);
   const tixAvgPrev = prev4.length ? prev4.reduce((s,w)=>s+w.revenue,0)/Math.max(1,prev4.reduce((s,w)=>s+w.tickets,0)) : null;
 
-  const beWeek = gmPct>0 ? fixedW/(gmPct/100) : 0;
   const gap = beWeek - avg4;                   // >0: falten €/setmana
   const {slope} = linReg(full.map((_,i)=>i+1), full.map(w=>w.revenue));
 
@@ -966,12 +975,12 @@ function renderOverview(prodMap) {
   if (gap > 0) {
     hc='red'; hi='🔴'; ht='Encara no cobrim els costos';
     hs=`Les últimes ${k4} setmanes facturem de mitjana <strong>${eur(avg4)}</strong> i necessitem <strong>${eur(beWeek)}</strong> a la setmana per cobrir despeses. Falten <strong>${eur(gap)}</strong> setmanals.`;
-  } else if (avg4 < beWeek*1.15) {
-    hc='amber'; hi='🟡'; ht='Cobrim costos, però amb poc coixí';
-    hs=`Mitjana de <strong>${eur(avg4)}</strong>/setmana contra un break-even de <strong>${eur(beWeek)}</strong>. Només ${eur(-gap)} de marge de seguretat.`;
+  } else if (avg4 < beRent) {
+    hc='amber'; hi='🟡'; ht='No perdem diners, però encara no recuperem la inversió';
+    hs=`Mitjana de <strong>${eur(avg4)}</strong>/setmana: ${eur(-gap)} per sobre del break-even (${eur(beWeek)}). Per ser rendible de veritat en calen <strong>${eur(beRent)}</strong>.`;
   } else {
-    hc='green'; hi='✅'; ht='OLO guanya diners';
-    hs=`Mitjana de <strong>${eur(avg4)}</strong>/setmana, ${eur(-gap)} per sobre del break-even (${eur(beWeek)}).`;
+    hc='green'; hi='✅'; ht='OLO és rendible';
+    hs=`Mitjana de <strong>${eur(avg4)}</strong>/setmana, per sobre del nivell rendible (${eur(beRent)}) i del break-even (${eur(beWeek)}).`;
   }
   hs += slope>0 ? ` La tendència puja uns ${eur(slope)} cada setmana.` : ` La tendència és plana o baixa (${eur(slope)}/setmana).`;
 
@@ -998,8 +1007,8 @@ function renderOverview(prodMap) {
       body:`Pots arribar-hi amb <strong>${Math.ceil(gap/tixAvg4)} tiquets més a la setmana</strong> (≈ ${Math.ceil(gap/tixAvg4/7)} més cada dia), o pujant el tiquet mitjà <strong>${eur(gap/tixWeek)}</strong> (ara ${eur(tixAvg4)}), o una barreja de les dues coses.`,
       impact:`Cada tiquet que puja 0,50 € suma ≈ ${eur(0.5*tixWeek)} a la setmana.` });
   } else if (gap <= 0) {
-    actions.push({ level:'green', icon:'🎯', title:`Break-even cobert amb ${eur(-gap)} de marge setmanal`,
-      body:`El resultat net mitjà de les últimes ${k4} setmanes és <strong>${eur(net4w)}</strong> a la setmana (${pct(avg4?net4w/avg4*100:0)} de les vendes).`,
+    actions.push({ level:'green', icon:'🎯', title:`Break-even cobert amb ${eur(-gap)} de marge a la setmana`,
+      body:`Factures de mitjana <strong>${eur(avg4)}</strong> i per sobre del break-even et queden <strong>${eur(net4w)}</strong> a la setmana.${avg4<beRent?` Per recuperar la inversió en calen <strong>${eur(beRent-avg4)}</strong> més (${eur(beRent)} a la setmana).`:''}`,
       impact:'' });
   }
 
@@ -1064,16 +1073,16 @@ function renderOverview(prodMap) {
         <div class="health-sub">${hs}</div>
       </div>
       <div style="text-align:right;flex-shrink:0">
-        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">Resultat net acumulat</div>
-        <div style="font-family:'DM Serif Display',serif;font-size:34px;color:${totNet>=0?'var(--green)':'var(--red)'}">${eur(totNet)}</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px">${n} setmanes${partial?' (inclou la setmana en curs)':''}</div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">Sobre/sota break-even acumulat</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:34px;color:${cumDiff>=0?'var(--green)':'var(--red)'}">${cumDiff>=0?'+':''}${eur(cumDiff)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${nf} setmanes completes</div>
       </div>
     </div>
 
     <div class="ov-grid">
       ${k('Última setmana completa', eur(last.revenue), dlt, 'var(--text)')}
       ${k('Mitjana 4 setmanes', eur(avg4), `break-even: ${eur(beWeek)}`, gap>0?'var(--red)':'var(--green)')}
-      ${k('Resultat net / setmana', eur(net4w), `mitjana ${k4} setm. · després de despeses fixes`, net4w>=0?'var(--green)':'var(--red)')}
+      ${k('Sobre el break-even', (net4w>=0?'+':'')+eur(net4w), `mitjana ${k4} setm. · per setmana`, net4w>=0?'var(--green)':'var(--red)')}
       ${k('Tiquet mitjà', eur(tixAvg4), tixDelta, 'var(--text)')}
     </div>
 
@@ -1093,7 +1102,7 @@ function renderOverview(prodMap) {
 
     <div class="hero-card">
       <h2>Vendes setmanals vs break-even</h2>
-      <p>Verd = supera el break-even · vermell = no hi arriba${partial?' · gris = setmana en curs (incompleta)':''}</p>
+      <p>Barres verdes = superen el break-even · vermelles = no hi arriben${partial?' · gris = setmana en curs (incompleta)':''}</p>
       <div class="chart-wrap" style="height:200px"><canvas id="ovMiniChart"></canvas></div>
     </div>
   `;
@@ -1106,7 +1115,8 @@ function renderOverview(prodMap) {
   charts.ovMiniChart = new Chart(document.getElementById('ovMiniChart').getContext('2d'),{
     data:{labels,datasets:[
       {type:'bar',label:'Vendes netes',data:revs,backgroundColor:colors,borderRadius:4,order:2},
-      {type:'line',label:'Break-even',data:weeklyData.map(()=>+beWeek.toFixed(2)),borderColor:'#F5A623',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,order:1}
+      {type:'line',label:'Break-even (no perdre diners)',data:weeklyData.map(()=>+beWeek.toFixed(2)),borderColor:'#F5A623',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,order:1},
+      {type:'line',label:'Rendible de veritat',data:weeklyData.map(()=>+beRent.toFixed(2)),borderColor:'#2ECC71',borderDash:[2,4],borderWidth:2,pointRadius:0,fill:false,order:1}
     ]},options:opts});
 }
 
@@ -1624,7 +1634,7 @@ function renderPrediccio() {
   const _tr = weeklyData.reduce((s,w)=>s+w.revenue,0), _tg = weeklyData.reduce((s,w)=>s+w.grossMargin,0);
   const avgGMpct = _tr ? _tg/_tr*100 : 0;
   const contribRatio = avgGMpct/100;
-  const beWeek = contribRatio>0 ? fixedW/contribRatio : 0;
+  const beWeek = beWeekly();
   const lastRev = weeklyData[n-1].revenue;
   const beOk = lastRev>=beWeek;
 
@@ -1644,9 +1654,8 @@ function renderPrediccio() {
       </div>
     </div>
     <div style="font-size:12px;color:var(--muted)">
-      Ràtio contribució: <strong style="color:var(--text)">${pct(avgGMpct)}</strong> ·
-      Fixes mensuals: <strong style="color:var(--text)">${eur(fixedM)}</strong> ·
-      Break-even mensual: <strong style="color:var(--amber)">${eur(beWeek*4.33)}</strong>
+      Break-even mensual: <strong style="color:var(--amber)">${eur(beWeek*52/12)}</strong> ·
+      Rendible de veritat: <strong style="color:var(--green)">${eur(beRentWeekly())}</strong>/setmana (${eur(beRentWeekly()*52/12)}/mes)
     </div>`;
 
 }
