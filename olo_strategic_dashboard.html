@@ -595,8 +595,8 @@
     </div>
     <hr>
     <div class="config-grid">
-      <div class="config-field"><label>Break-even setmanal net (€)</label><input type="number" id="cfg_beWeek" placeholder="3690"></div>
-      <div class="config-field"><label>Rendible de veritat, setmanal net (€)</label><input type="number" id="cfg_beRent" placeholder="3864"></div>
+      <div class="config-field"><label>Break-even setmanal net (€)</label><input type="number" id="cfg_beWeek" placeholder="3530"></div>
+      <div class="config-field"><label>Rendible de veritat, setmanal net (€)</label><input type="number" id="cfg_beRent" placeholder="3718"></div>
       <div class="config-field"><label>Objectiu mensual net (€)</label><input type="number" id="cfg_goal" placeholder="18000"></div>
       <div class="config-field"><label>Data obertura</label><input type="text" id="cfg_opening" placeholder="2026-05-01"></div>
       <div class="config-field"><label>Token API SumUp</label><input type="text" id="cfg_token" placeholder="sup-sk-…"></div>
@@ -719,17 +719,21 @@ function handleManualFilesList(files) {
   });
 }
 function markLoaded() {} // ja no cal, es manté per compatibilitat
-// Break-even setmanal NET (sense IVA): 3.690 € = 4.050 € amb IVA (cobrir sous, lloguer, compres i despeses)
-// Rendible de veritat: 3.864 € net = 4.250 € amb IVA (inclou recuperar la inversió)
-function beWeekly()     { return +config.beWeek || 3690; }
-function beRentWeekly() { return +config.beRent || 3864; }
+// Break-even setmanal NET (sense IVA): 3.530 € ≈ 3.880 € amb IVA (cobrir sous de 3 persones, lloguer, compres i despeses) · recalculat amb les nòmines de novembre 2026
+// Rendible de veritat: 3.718 € net ≈ 4.090 € amb IVA (inclou recuperar la inversió)
+function beWeekly()     { return +config.beWeek || 3530; }
+function beRentWeekly() { return +config.beRent || 3718; }
 function loadConfig() {
   const s = localStorage.getItem('olo_strat_v2');
   config = s ? JSON.parse(s) : {
     rent:1200, salaries:4500, ss:1200, utilities:350,
     gestor:150, insurance:80, other:200, cogs:35,
-    goal:18000, beWeek:3690, beRent:3864, opening:'2026-05-01', token:'', merchant:''
+    goal:18000, beWeek:3530, beRent:3718, beVer:2, opening:'2026-05-01', token:'', merchant:''
   };
+  migrateBE();
+}
+function migrateBE() {
+  if (config.beVer !== 2) { config.beWeek = 3530; config.beRent = 3718; config.beVer = 2; }
 }
 function saveConfig() {
   ['rent','salaries','ss','utilities','gestor','insurance','other','cogs','goal','beWeek','beRent']
@@ -737,6 +741,7 @@ function saveConfig() {
   ['opening','token','merchant'].forEach(k => {
     const v = document.getElementById('cfg_'+k).value; if(v) config[k]=v;
   });
+  config.beVer = 2;
   localStorage.setItem('olo_strat_v2', JSON.stringify(config));
   closeConfig();
   if (vendesRows.length) processAndRender();
