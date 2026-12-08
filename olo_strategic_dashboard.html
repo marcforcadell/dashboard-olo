@@ -216,6 +216,46 @@
   .semaf-dot.red   { background:var(--red);   box-shadow:0 0 6px rgba(231,76,60,.5); }
   .semaf-label { font-size:12px; font-weight:500; color:var(--text); margin-bottom:2px; }
   .semaf-desc  { font-size:11px; color:var(--muted); line-height:1.4; }
+
+  /* ── REDISSENY: subnav, accions, quadrants ── */
+  .subnav { display:none; gap:8px; padding:16px 28px 0; flex-wrap:wrap; }
+  .pill { padding:6px 16px; border-radius:20px; border:1px solid var(--border); background:transparent;
+    color:var(--muted); font-size:12px; font-weight:500; cursor:pointer; font-family:inherit; transition:all .15s; }
+  .pill:hover { color:var(--text); border-color:var(--muted); }
+  .pill.active { background:var(--amber); color:#000; border-color:var(--amber); }
+
+  .block-title { font-family:'DM Serif Display',serif; font-size:18px; margin:6px 0 4px; }
+  .block-sub { font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
+
+  .actions { display:grid; gap:12px; margin-bottom:26px; }
+  .action { background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--muted);
+    border-radius:10px; padding:15px 18px; display:flex; gap:14px; align-items:flex-start; }
+  .action.red   { border-left-color:var(--red); }
+  .action.amber { border-left-color:var(--amber); }
+  .action.green { border-left-color:var(--green); }
+  .action.blue  { border-left-color:var(--blue); }
+  .action-icon  { font-size:22px; flex-shrink:0; line-height:1.2; }
+  .action-title { font-size:14px; font-weight:600; margin-bottom:4px; }
+  .action-body  { font-size:12.5px; color:var(--muted); line-height:1.6; }
+  .action-body strong { color:var(--text); font-weight:500; }
+  .action-impact { font-size:12.5px; margin-top:7px; color:var(--amber); font-weight:500; }
+
+  .quad-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:22px; }
+  @media(max-width:760px){ .quad-grid { grid-template-columns:1fr; } }
+  .quad { background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--muted);
+    border-radius:10px; padding:16px 18px; }
+  .quad.star   { border-top-color:var(--green); }
+  .quad.price  { border-top-color:var(--amber); }
+  .quad.promo  { border-top-color:var(--blue); }
+  .quad.review { border-top-color:var(--red); }
+  .quad h4 { font-size:14px; font-weight:600; margin-bottom:3px; }
+  .quad-desc { font-size:12px; color:var(--muted); margin-bottom:10px; line-height:1.5; }
+  .quad-row { display:flex; justify-content:space-between; gap:10px; padding:6px 0;
+    border-bottom:1px solid var(--border); font-size:13px; }
+  .quad-row:last-child { border-bottom:none; }
+  .quad-row .meta { color:var(--muted); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .quad-more { font-size:11px; color:var(--muted); margin-top:6px; }
+  .week-note { font-size:11px; color:var(--muted); margin:-6px 0 12px; }
 </style>
 </head>
 <body>
@@ -233,13 +273,16 @@
 
 <!-- TABS -->
 <div class="tabs">
-  <div class="tab active"  onclick="showTab('overview',this)">⚡ Resum</div>
-  <div class="tab" onclick="showTab('evolucio',this)">📈 Evolució</div>
-  <div class="tab" onclick="showTab('pl',this)">💰 P&L</div>
+  <div class="tab active" onclick="showTab('overview',this)">🧭 Com anem</div>
+  <div class="tab" onclick="showTab('negoci',this)">💰 Negoci</div>
   <div class="tab" onclick="showTab('productes',this)">☕ Productes</div>
-  <div class="tab" onclick="showTab('prediccio',this)">🔮 Predicció</div>
-  <div class="tab" onclick="showTab('records',this)">🏆 Rècords</div>
   <div class="tab" onclick="showTab('tendencies',this)">📊 Tendències</div>
+  <div class="tab" onclick="showTab('records',this)">🏆 Rècords</div>
+</div>
+<div class="subnav" id="subnav">
+  <button class="pill active" data-sub="evolucio" onclick="showSub('evolucio')">Evolució</button>
+  <button class="pill" data-sub="pl" onclick="showSub('pl')">P&amp;L</button>
+  <button class="pill" data-sub="prediccio" onclick="showSub('prediccio')">Previsió</button>
 </div>
 
 <!-- ══ PANEL OVERVIEW ══ -->
@@ -268,7 +311,6 @@
 
 <!-- ══ PANEL EVOLUCIÓ ══ -->
 <div id="panel-evolucio" class="panel">
-  <div id="kpiEvolucio" class="kpi-grid"></div>
   <div class="hero-card" id="heroCard" style="display:none">
     <h2>Creixement des de l'obertura</h2>
     <p>Vendes netes setmanals (€) · cada punt és una setmana natural</p>
@@ -283,17 +325,6 @@
       <h3>Distribució horària</h3>
       <div class="chart-wrap" style="height:175px"><canvas id="hourChart"></canvas></div>
     </div>
-  </div>
-  <div class="chart-card" id="weekBarCard" style="display:none">
-    <div class="flex justify-between items-center mb-4">
-      <h3 style="margin:0">Comparativa setmanal</h3>
-      <select id="weekMetric" onchange="renderWeekBar()">
-        <option value="revenue">Ingressos nets</option>
-        <option value="tickets">Tiquets</option>
-        <option value="avg">Tiquet mitjà</option>
-      </select>
-    </div>
-    <div class="chart-wrap" style="height:170px"><canvas id="weekBarChart"></canvas></div>
   </div>
 </div>
 
@@ -335,16 +366,8 @@
       <option value="margin_pct">Per marge (%)</option>
     </select>
   </div>
-  <div class="grid-2">
-    <div class="chart-card">
-      <h3>Top 12 · ingressos nets (€)</h3>
-      <div class="chart-wrap" style="height:280px"><canvas id="prodRevenueChart"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <h3>Top 12 · marge brut (€)</h3>
-      <div class="chart-wrap" style="height:280px"><canvas id="prodMarginChart"></canvas></div>
-    </div>
-  </div>
+  <div id="quadrants"></div>
+
   <div class="chart-card">
     <div class="flex justify-between items-center mb-3">
       <h3 style="margin:0">Taula completa de rendiment</h3>
@@ -443,7 +466,6 @@
 
 <!-- ══ PANEL PREDICCIÓ ══ -->
 <div id="panel-prediccio" class="panel">
-  <div id="kpiPred" class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
   <div class="grid-2">
     <div class="pred-card">
       <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Projecció proper mes (4 setm.)</div>
@@ -722,11 +744,25 @@ function openConfig() {
 function closeConfig() { document.getElementById('configModal').classList.remove('open'); }
 
 // ═══════════════ TABS ═══════════════
+let negociSub = 'evolucio';
 function showTab(id, el) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById('panel-'+id).classList.add('active');
   el.classList.add('active');
+  const sub = document.getElementById('subnav');
+  if (id === 'negoci') {
+    sub.style.display = 'flex';
+    showSub(negociSub);
+  } else {
+    sub.style.display = 'none';
+    document.getElementById('panel-'+id).classList.add('active');
+  }
+}
+function showSub(id) {
+  negociSub = id;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('#subnav .pill').forEach(b => b.classList.toggle('active', b.dataset.sub === id));
 }
 
 // ═══════════════ PARSERS ═══════════════
@@ -896,166 +932,182 @@ function renderOverview(prodMap) {
   const fixedM = config.rent+config.salaries+config.ss+config.utilities+config.gestor+config.insurance+config.other;
   const fixedW = fixedM/(52/12);
 
-  const totRev   = weeklyData.reduce((s,w)=>s+w.revenue,0);
-  const totGM    = weeklyData.reduce((s,w)=>s+w.grossMargin,0);
-  const totFixed = fixedW*n;
-  const totNet   = totGM - totFixed;
-  const netPct   = totRev ? totNet/totRev*100 : 0;
-  const gmPct    = totRev ? totGM/totRev*100  : 0;
+  const totRev = weeklyData.reduce((s,w)=>s+w.revenue,0);
+  const totGM  = weeklyData.reduce((s,w)=>s+w.grossMargin,0);
+  const totNet = totGM - fixedW*n;
+  const gmPct  = totRev ? totGM/totRev*100 : 0;
 
-  const last  = weeklyData[n-1];
-  const prev  = n>1 ? weeklyData[n-2] : null;
-  const growth= prev&&prev.revenue ? (last.revenue-prev.revenue)/prev.revenue*100 : 0;
+  // La setmana en curs és parcial: no entra als càlculs de mitjanes
+  const cur = weeklyData[n-1];
+  const partial = new Date(cur.week+'T00:00:00').getTime() + 7*864e5 > Date.now();
+  const full = (partial && n>1) ? weeklyData.slice(0,-1) : weeklyData;
+  const nf = full.length;
 
-  // break-even
+  const last  = full[nf-1];
+  const prev  = nf>1 ? full[nf-2] : null;
+  const growth = prev && prev.revenue ? (last.revenue-prev.revenue)/prev.revenue*100 : null;
+
+  const last4 = full.slice(-4), k4 = last4.length;
+  const rev4  = last4.reduce((s,w)=>s+w.revenue,0);
+  const gm4   = last4.reduce((s,w)=>s+w.grossMargin,0);
+  const tix4  = last4.reduce((s,w)=>s+w.tickets,0);
+  const avg4  = rev4/k4;
+  const net4w = gm4/k4 - fixedW;               // resultat net setmanal mitjà
+  const tixAvg4 = tix4 ? rev4/tix4 : 0;
+  const prev4 = full.slice(-8,-4);
+  const tixAvgPrev = prev4.length ? prev4.reduce((s,w)=>s+w.revenue,0)/Math.max(1,prev4.reduce((s,w)=>s+w.tickets,0)) : null;
+
   const beWeek = gmPct>0 ? fixedW/(gmPct/100) : 0;
-  const beOk   = last.revenue >= beWeek;
+  const gap = beWeek - avg4;                   // >0: falten €/setmana
+  const {slope} = linReg(full.map((_,i)=>i+1), full.map(w=>w.revenue));
 
-  // avg last 4 weeks
-  const last4  = weeklyData.slice(-4);
-  const avg4   = last4.reduce((s,w)=>s+w.revenue,0)/last4.length;
-
-  // lin reg slope
-  const xs = weeklyData.map((_,i)=>i+1);
-  const ys = weeklyData.map(w=>w.revenue);
-  const {slope} = linReg(xs,ys);
-
-  // health score
-  let healthColor = 'green', healthIcon = '✅', healthTitle, healthSub;
-  if (netPct >= 15 && beOk && slope > 0) {
-    healthTitle = 'OLO va bé';
-    healthSub   = `Marge net del ${pct(netPct)}, per sobre del break-even i amb tendència creixent de ${eur(slope)}/setmana.`;
-  } else if (netPct >= 5 && slope > 0) {
-    healthColor = 'amber'; healthIcon = '⚠️';
-    healthTitle = 'OLO va bé, amb marge de millora';
-    healthSub   = `Marge net del ${pct(netPct)}. Tendència positiva però el marge net té recorregut per créixer.`;
-  } else if (netPct < 0) {
-    healthColor = 'red'; healthIcon = '🔴';
-    healthTitle = 'Per sota del break-even';
-    healthSub   = `Marge net negatiu (${pct(netPct)}). Cal augmentar volum o revisar despeses fixes.`;
+  // ── Veredicte
+  let hc, hi, ht, hs;
+  if (gap > 0) {
+    hc='red'; hi='🔴'; ht='Encara no cobrim els costos';
+    hs=`Les últimes ${k4} setmanes facturem de mitjana <strong>${eur(avg4)}</strong> i necessitem <strong>${eur(beWeek)}</strong> a la setmana per cobrir despeses. Falten <strong>${eur(gap)}</strong> setmanals.`;
+  } else if (avg4 < beWeek*1.15) {
+    hc='amber'; hi='🟡'; ht='Cobrim costos, però amb poc coixí';
+    hs=`Mitjana de <strong>${eur(avg4)}</strong>/setmana contra un break-even de <strong>${eur(beWeek)}</strong>. Només ${eur(-gap)} de marge de seguretat.`;
   } else {
-    healthColor = 'amber'; healthIcon = '🟡';
-    healthTitle = 'En zona de vigilància';
-    healthSub   = `Marge net del ${pct(netPct)}. Proper al break-even — mantenir el volum és clau.`;
+    hc='green'; hi='✅'; ht='OLO guanya diners';
+    hs=`Mitjana de <strong>${eur(avg4)}</strong>/setmana, ${eur(-gap)} per sobre del break-even (${eur(beWeek)}).`;
+  }
+  hs += slope>0 ? ` La tendència puja uns ${eur(slope)} cada setmana.` : ` La tendència és plana o baixa (${eur(slope)}/setmana).`;
+
+  // ── Dades per a les accions (últimes 4 setmanes completes)
+  const recSet = new Set(last4.map(w=>w.week));
+  const recUnits = {};
+  const dayTot = {};
+  const maxTs = Math.max(...vendesRows.map(r=>r.date.getTime()));
+  const todayKey = new Date(maxTs).toDateString();
+  vendesRows.forEach(r => {
+    if (!recSet.has(getWeekKey(r.date))) return;
+    recUnits[r.desc] = (recUnits[r.desc]||0) + r.units;
+    const k = r.date.toDateString();
+    if (!dayTot[k]) dayTot[k] = { dow:(r.date.getDay()+6)%7, t:0, today:k===todayKey };
+    dayTot[k].t += r.net;
+  });
+
+  const actions = [];
+
+  // 1) Break-even
+  if (gap > 0 && tixAvg4 > 0) {
+    const tixWeek = tix4/k4;
+    actions.push({ level:'red', icon:'🎯', title:`Falten ${eur(gap)} a la setmana per arribar al break-even`,
+      body:`Pots arribar-hi amb <strong>${Math.ceil(gap/tixAvg4)} tiquets més a la setmana</strong> (≈ ${Math.ceil(gap/tixAvg4/7)} més cada dia), o pujant el tiquet mitjà <strong>${eur(gap/tixWeek)}</strong> (ara ${eur(tixAvg4)}), o una barreja de les dues coses.`,
+      impact:`Cada tiquet que puja 0,50 € suma ≈ ${eur(0.5*tixWeek)} a la setmana.` });
+  } else if (gap <= 0) {
+    actions.push({ level:'green', icon:'🎯', title:`Break-even cobert amb ${eur(-gap)} de marge setmanal`,
+      body:`El resultat net mitjà de les últimes ${k4} setmanes és <strong>${eur(net4w)}</strong> a la setmana (${pct(avg4?net4w/avg4*100:0)} de les vendes).`,
+      impact:'' });
   }
 
-  // top 3 per marge brut €
-  const topProd = Object.entries(prodMap)
-    .map(([name,d])=>({name,gm:d.grossMargin,rev:d.revenue,qty:d.qty}))
-    .sort((a,b)=>b.gm-a.gm).slice(0,5);
+  // 2) Preu: molt venuts amb marge per sota de la mitjana
+  const pd = window._prodData || [];
+  const priceCand = pd
+    .filter(p => (recUnits[p.name]||0)/k4 >= 8 && p.margin_pct < gmPct && p.unitPrice > 0)
+    .sort((a,b) => (recUnits[b.name]||0)-(recUnits[a.name]||0)).slice(0,3);
+  if (priceCand.length) {
+    const gainEach = p => (recUnits[p.name]/k4)*0.10/1.10;
+    const total = priceCand.reduce((s,p)=>s+gainEach(p),0);
+    actions.push({ level:'amber', icon:'🏷️', title:'Candidats a pujar preu (venen molt i deixen poc marge)',
+      body: priceCand.map(p=>`<strong>${p.name}</strong> · ${Math.round(recUnits[p.name]/k4)} ut./setmana · marge ${pct(p.margin_pct)} · PVP ≈ ${eur(p.unitPrice*1.10)}`).join('<br>'),
+      impact:`+0,10 € de PVP a cadascun ≈ +${eur(total)} a la setmana si no perds vendes (≈ ${eur(total*52/12)} al mes).` });
+  }
 
-  // worst margin %
-  const worstProd = Object.entries(prodMap)
-    .filter(([,d])=>d.revenue>50)
-    .map(([name,d])=>({name,mgPct:d.revenue?d.grossMargin/d.revenue*100:0,rev:d.revenue}))
-    .sort((a,b)=>a.mgPct-b.mgPct).slice(0,5);
+  // 3) Productes que cauen
+  const td = window._tendData || [];
+  const falling = td.filter(t => t.rec+t.prev>=20 && t.pctChange<=-20).sort((a,b)=>a.absChange-b.absChange).slice(0,3);
+  if (falling.length) {
+    actions.push({ level:'amber', icon:'📉', title:'Productes que perden vendes',
+      body: falling.map(t=>`<strong>${t.name}</strong> · ${t.prev} → ${t.rec} ut. (${t.pctChange.toFixed(0)}%)`).join('<br>'),
+      impact:'Mira si és estacional, una qüestió de visibilitat o un producte a renovar.' });
+  }
+  const rising = td.filter(t => t.rec+t.prev>=20 && t.pctChange>=25).sort((a,b)=>b.absChange-a.absChange).slice(0,3);
+  if (rising.length) {
+    actions.push({ level:'green', icon:'🚀', title:'Productes en alça',
+      body: rising.map(t=>`<strong>${t.name}</strong> · ${t.prev} → ${t.rec} ut. (+${t.pctChange.toFixed(0)}%)`).join('<br>'),
+      impact:'Assegura estoc i dona-los visibilitat mentre tiren.' });
+  }
 
-  // semàfors
-  const semafors = [
-    {
-      color: beOk?'green':'red',
-      label: 'Break-even setmanal',
-      desc: beOk
-        ? `Última setm: ${eur(last.revenue)} · BE: ${eur(beWeek)} ✓`
-        : `Última setm: ${eur(last.revenue)} · BE: ${eur(beWeek)} — cal ${eur(beWeek-last.revenue)} més`
-    },
-    {
-      color: slope>200?'green':slope>0?'amber':'red',
-      label: 'Tendència de creixement',
-      desc: `${eur(slope)}/setmana · Projecció mes: ${eur(avg4*4.33)}`
-    },
-    {
-      color: gmPct>=65?'green':gmPct>=55?'amber':'red',
-      label: 'Marge brut',
-      desc: `${pct(gmPct)} acumulat · Referència: >65%`
-    },
-    {
-      color: netPct>=12?'green':netPct>=5?'amber':'red',
-      label: 'Marge net',
-      desc: `${pct(netPct)} acumulat · Referència: >10%`
-    },
-    {
-      color: last.avg>=5?'green':last.avg>=4?'amber':'red',
-      label: 'Tiquet mitjà',
-      desc: `${eur(last.avg)} última setm. · Referència: >5€`
-    },
-    {
-      color: growth>=0?'green':'red',
-      label: 'Creixement setmanal',
-      desc: `${growth>=0?'+':''}${pct(growth)} vs setmana anterior`
-    },
-  ];
+  // 4) Dia més fluix
+  const dows = Array.from({length:7},()=>({s:0,c:0}));
+  Object.values(dayTot).forEach(d => { if (d.today) return; dows[d.dow].s += d.t; dows[d.dow].c++; });
+  const dnames = ['dilluns','dimarts','dimecres','dijous','divendres','dissabte','diumenge'];
+  const dAvg = dows.map((d,i)=>({i,avg:d.c>=2?d.s/d.c:null,c:d.c})).filter(d=>d.avg!==null);
+  if (dAvg.length >= 4) {
+    const worst = dAvg.reduce((a,b)=>b.avg<a.avg?b:a), best = dAvg.reduce((a,b)=>b.avg>a.avg?b:a);
+    actions.push({ level:'blue', icon:'📅', title:`El ${dnames[worst.i]} és el dia més fluix`,
+      body:`Factura de mitjana <strong>${eur(worst.avg)}</strong>, mentre que el ${dnames[best.i]} en fa <strong>${eur(best.avg)}</strong> (mitjana d'aquest dia les últimes ${k4} setmanes).`,
+      impact:`Si el ${dnames[worst.i]} arribés només a la meitat de la diferència, guanyaries ≈ ${eur((best.avg-worst.avg)/2)} per ${dnames[worst.i]}.` });
+  }
+
+  // 5) Poc venuts i poc marge
+  const gmAll = gmPct;
+  const weak = pd.filter(p => p.qty>=5 && (recUnits[p.name]||0)/k4 < 3 && p.margin_pct < gmAll-10)
+    .sort((a,b)=>a.margin_pct-b.margin_pct).slice(0,4);
+  if (weak.length) {
+    actions.push({ level:'blue', icon:'🔍', title:'Poc venuts i amb poc marge: val la pena tenir-los?',
+      body: weak.map(p=>`<strong>${p.name}</strong> · ${((recUnits[p.name]||0)/k4).toFixed(1)} ut./setmana · marge ${pct(p.margin_pct)}`).join('<br>'),
+      impact:'Revisa si aporten imatge de carta; si no, són candidats a treure o a repreciar.' });
+  }
+
+  const k = (label,value,sub,color) => ovKpi(label,value,sub,color);
+  const dlt = growth===null ? '' : `<span style="color:${growth>=0?'var(--green)':'var(--red)'}">${growth>=0?'↑ +':'↓ '}${Math.abs(growth).toFixed(1)}% vs setmana anterior</span>`;
+  const tixDelta = tixAvgPrev ? (tixAvg4>=tixAvgPrev?'↑ +':'↓ ')+Math.abs((tixAvg4-tixAvgPrev)/tixAvgPrev*100).toFixed(1)+'% vs 4 setm. anteriors' : '';
 
   document.getElementById('ovDynamic').innerHTML = `
-    <div class="health-banner ${healthColor}">
+    <div class="health-banner ${hc}">
       <div>
-        <div class="health-title">${healthIcon} ${healthTitle}</div>
-        <div class="health-sub">${healthSub}</div>
+        <div class="health-title">${hi} ${ht}</div>
+        <div class="health-sub">${hs}</div>
       </div>
       <div style="text-align:right;flex-shrink:0">
-        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">Marge net acumulat</div>
-        <div style="font-family:'DM Serif Display',serif;font-size:36px;color:${totNet>=0?'var(--green)':'var(--red)'}">${eur(totNet)}</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px">${n} setmanes · ${pct(netPct)}</div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px">Resultat net acumulat</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:34px;color:${totNet>=0?'var(--green)':'var(--red)'}">${eur(totNet)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${n} setmanes${partial?' (inclou la setmana en curs)':''}</div>
       </div>
     </div>
 
     <div class="ov-grid">
-      ${ovKpi('Ingressos acumulats', eur(totRev), '', 'var(--amber)')}
-      ${ovKpi('Última setmana', eur(last.revenue), delta(growth), growth>=0?'var(--green)':'var(--red)')}
-      ${ovKpi('Projecció/mes', eur(avg4*4.33), 'mitjana últimes 4 set.', 'var(--text)')}
-      ${ovKpi('Marge brut', pct(gmPct), hasCostData?'costos reals':'estimat', gmPct>=65?'var(--green)':'var(--amber)')}
-      ${ovKpi('Tiquet mitjà', eur(last.avg), 'última setmana', 'var(--text)')}
-      ${ovKpi('Break-even set.', eur(beWeek), beOk?'✓ cobert':'✗ no cobert', beOk?'var(--green)':'var(--red)')}
+      ${k('Última setmana completa', eur(last.revenue), dlt, 'var(--text)')}
+      ${k('Mitjana 4 setmanes', eur(avg4), `break-even: ${eur(beWeek)}`, gap>0?'var(--red)':'var(--green)')}
+      ${k('Resultat net / setmana', eur(net4w), `mitjana ${k4} setm. · després de despeses fixes`, net4w>=0?'var(--green)':'var(--red)')}
+      ${k('Tiquet mitjà', eur(tixAvg4), tixDelta, 'var(--text)')}
     </div>
 
-    <div class="semafors">
-      ${semafors.map(s=>`
-        <div class="semaf">
-          <div class="semaf-dot ${s.color}"></div>
+    <div class="block-title">Què toca mirar</div>
+    <div class="block-sub">Recomanacions calculades amb les dades de les últimes ${k4} setmanes completes. Ordenades per importància.</div>
+    <div class="actions">
+      ${actions.map(a=>`
+        <div class="action ${a.level}">
+          <div class="action-icon">${a.icon}</div>
           <div>
-            <div class="semaf-label">${s.label}</div>
-            <div class="semaf-desc">${s.desc}</div>
+            <div class="action-title">${a.title}</div>
+            <div class="action-body">${a.body}</div>
+            ${a.impact?`<div class="action-impact">${a.impact}</div>`:''}
           </div>
         </div>`).join('')}
     </div>
 
-    <div class="insights-grid">
-      <div class="insight-card">
-        <h4>⭐ Top 5 · marge brut generat</h4>
-        ${topProd.map(p=>`
-          <div class="insight-row">
-            <span class="name">${p.name}</span>
-            <span class="val">${eur(p.gm)} <span style="color:var(--muted);font-size:11px">(${p.qty} ut.)</span></span>
-          </div>`).join('')}
-      </div>
-      <div class="insight-card">
-        <h4>⚠️ Vigilar · marge % més baix (>50€ vendes)</h4>
-        ${worstProd.map(p=>`
-          <div class="insight-row">
-            <span class="name">${p.name}</span>
-            <span class="val"><span class="badge ${p.mgPct>=60?'amber':'red'}">${pct(p.mgPct)}</span></span>
-          </div>`).join('')}
-      </div>
-    </div>
-
     <div class="hero-card">
-      <h2>Evolució setmanal</h2>
-      <p>Ingressos nets per setmana des de l'obertura</p>
-      <div class="chart-wrap" style="height:160px"><canvas id="ovMiniChart"></canvas></div>
+      <h2>Vendes setmanals vs break-even</h2>
+      <p>Verd = supera el break-even · vermell = no hi arriba${partial?' · gris = setmana en curs (incompleta)':''}</p>
+      <div class="chart-wrap" style="height:200px"><canvas id="ovMiniChart"></canvas></div>
     </div>
   `;
 
-  // mini chart
   destroyChart('ovMiniChart');
   const labels = weeklyData.map(w=>weekLabel(w.week));
   const revs   = weeklyData.map(w=>+w.revenue.toFixed(2));
-  const ctx    = document.getElementById('ovMiniChart').getContext('2d');
-  const grad   = ctx.createLinearGradient(0,0,0,160);
-  grad.addColorStop(0,'rgba(245,166,35,.28)'); grad.addColorStop(1,'rgba(245,166,35,0)');
-  charts.ovMiniChart = new Chart(ctx,{type:'line',data:{labels,datasets:[{
-    label:'€ nets',data:revs,borderColor:'#F5A623',backgroundColor:grad,
-    borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#F5A623',tension:.38,fill:true
-  }]},options:chartOpts({yLabel:'€'})});
+  const colors = weeklyData.map((w,i)=> (partial && i===n-1) ? 'rgba(122,127,142,.5)' : (w.revenue>=beWeek?'rgba(46,204,113,.65)':'rgba(231,76,60,.6)'));
+  const opts = chartOpts({yLabel:'€',legend:true});
+  charts.ovMiniChart = new Chart(document.getElementById('ovMiniChart').getContext('2d'),{
+    data:{labels,datasets:[
+      {type:'bar',label:'Vendes netes',data:revs,backgroundColor:colors,borderRadius:4,order:2},
+      {type:'line',label:'Break-even',data:weeklyData.map(()=>+beWeek.toFixed(2)),borderColor:'#F5A623',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false,order:1}
+    ]},options:opts});
 }
 
 function ovKpi(label,value,sub,color) {
@@ -1115,14 +1167,7 @@ function renderEvolucio(dowMap, hourMap) {
   const growth= prev&&prev.revenue?((last.revenue-prev.revenue)/prev.revenue)*100:0;
   const best  = [...weeklyData].sort((a,b)=>b.revenue-a.revenue)[0];
 
-  document.getElementById('kpiEvolucio').innerHTML =
-    kpiCard('Ingressos acumulats',eur(total),'','amber')+
-    kpiCard('Setmana actual',eur(last.revenue),delta(growth),growth>=0?'up':'down')+
-    kpiCard('Mitjana setmanal',eur(avg),n+' setmanes','neutral')+
-    kpiCard('Millor setmana',eur(best.revenue),best.week,'neutral')+
-    kpiCard('Tiquet mitjà',eur(last.avg),'','neutral');
-
-  ['heroCard','gridDowHour','weekBarCard'].forEach(id=>document.getElementById(id).style.display='');
+  ['heroCard','gridDowHour'].forEach(id=>document.getElementById(id).style.display='');
 
   const labels = weeklyData.map(w=>weekLabel(w.week));
   const revs   = weeklyData.map(w=>+w.revenue.toFixed(2));
@@ -1152,9 +1197,9 @@ function renderEvolucio(dowMap, hourMap) {
     }]},options:chartOpts({yLabel:'€'})
   });
 
-  renderWeekBar();
 }
 function renderWeekBar() {
+  if (!document.getElementById('weekMetric')) return;
   const m  = document.getElementById('weekMetric').value;
   const labels = weeklyData.map(w=>weekLabel(w.week));
   const data   = weeklyData.map(w=>+(m==='revenue'?w.revenue:m==='tickets'?w.tickets:w.avg).toFixed(2));
@@ -1243,6 +1288,50 @@ function renderPL() {
 }
 
 // ═══════════════ PRODUCTES ═══════════════
+function renderQuadrants() {
+  const el = document.getElementById('quadrants');
+  if (!el) return;
+  const data = (window._prodData||[]).filter(p => p.qty >= 5);
+  if (data.length < 4) { el.innerHTML = ''; return; }
+
+  const totRev = data.reduce((s,p)=>s+p.revenue,0);
+  const totGM  = data.reduce((s,p)=>s+p.grossMargin,0);
+  const gm = totRev ? totGM/totRev*100 : 0;
+  const qtys = data.map(p=>p.qty).sort((a,b)=>a-b);
+  const med = qtys[Math.floor(qtys.length/2)];
+
+  const q = { star:[], price:[], promo:[], review:[] };
+  data.forEach(p => {
+    const hi = p.qty >= med, good = p.margin_pct >= gm;
+    (hi && good ? q.star : hi ? q.price : good ? q.promo : q.review).push(p);
+  });
+  q.star.sort((a,b)=>b.grossMargin-a.grossMargin);
+  q.price.sort((a,b)=>b.qty-a.qty);
+  q.promo.sort((a,b)=>b.margin_pct-a.margin_pct);
+  q.review.sort((a,b)=>a.margin_pct-b.margin_pct);
+
+  const defs = [
+    { k:'star',   t:'⭐ Estrelles',            d:'Es venen molt i tenen bon marge. Protegeix-los i no els toquis.' },
+    { k:'price',  t:'🏷️ Revisar preu o cost',  d:'Es venen molt però deixen poc marge. Aquí una petita pujada de preu pesa més.' },
+    { k:'promo',  t:'📣 Per promocionar',      d:'Bon marge però venen poc. Posa-los visibles, suggereix-los al client.' },
+    { k:'review', t:'🔍 Per revisar',          d:'Venen poc i deixen poc marge. Decideix si valen la pena.' },
+  ];
+  const row = p => `<div class="quad-row"><span>${p.name}</span><span class="meta">${p.qty} ut. · ${pct(p.margin_pct)}</span></div>`;
+
+  el.innerHTML = `
+    <div class="block-title">Quins productes treballen millor</div>
+    <div class="block-sub">Llindars: vendes per sobre/sota la mediana (${med} ut.) i marge per sobre/sota la mitjana de la carta (${pct(gm)}). Només productes amb 5 o més unitats venudes.</div>
+    <div class="quad-grid">
+      ${defs.map(d=>`
+        <div class="quad ${d.k}">
+          <h4>${d.t} <span style="color:var(--muted);font-weight:400">(${q[d.k].length})</span></h4>
+          <div class="quad-desc">${d.d}</div>
+          ${q[d.k].slice(0,6).map(row).join('') || '<div class="quad-desc">Cap producte</div>'}
+          ${q[d.k].length>6?`<div class="quad-more">+ ${q[d.k].length-6} més a la taula de sota</div>`:''}
+        </div>`).join('')}
+    </div>`;
+}
+
 function renderProductes(prodMap) {
   document.getElementById('productNotice').style.display = hasCostData?'none':'block';
 
@@ -1253,29 +1342,7 @@ function renderProductes(prodMap) {
       hasCost: !!d.costInfo };
   });
 
-  const byRev = [...window._prodData].sort((a,b)=>b.revenue-a.revenue).slice(0,12);
-  const byMg  = [...window._prodData].sort((a,b)=>b.grossMargin-a.grossMargin).slice(0,12);
-
-  destroyChart('prodRevenueChart');
-  charts.prodRevenueChart = new Chart(document.getElementById('prodRevenueChart').getContext('2d'),{
-    type:'bar',data:{labels:byRev.map(p=>p.name),datasets:[{label:'€ nets',
-      data:byRev.map(p=>+p.revenue.toFixed(2)),
-      backgroundColor:'rgba(245,166,35,.65)',borderColor:'#F5A623',borderWidth:1,borderRadius:4}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7A7F8E',font:{size:11}}},
-              y:{grid:{display:false},ticks:{color:'#E8E6E1',font:{size:11}}}}}
-  });
-  destroyChart('prodMarginChart');
-  charts.prodMarginChart = new Chart(document.getElementById('prodMarginChart').getContext('2d'),{
-    type:'bar',data:{labels:byMg.map(p=>p.name),datasets:[{label:'Marge brut €',
-      data:byMg.map(p=>+p.grossMargin.toFixed(2)),
-      backgroundColor:'rgba(46,204,113,.55)',borderColor:'#2ECC71',borderWidth:1,borderRadius:4}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7A7F8E',font:{size:11}}},
-              y:{grid:{display:false},ticks:{color:'#E8E6E1',font:{size:11}}}}}
-  });
+  renderQuadrants();
 
   renderProductTable();
   renderProdEvoChart();
@@ -1554,7 +1621,8 @@ function renderPrediccio() {
     ]},options:chartOpts({yLabel:'€',legend:true})
   });
 
-  const avgGMpct = weeklyData.reduce((s,w)=>s+w.grossPct,0)/n;
+  const _tr = weeklyData.reduce((s,w)=>s+w.revenue,0), _tg = weeklyData.reduce((s,w)=>s+w.grossMargin,0);
+  const avgGMpct = _tr ? _tg/_tr*100 : 0;
   const contribRatio = avgGMpct/100;
   const beWeek = contribRatio>0 ? fixedW/contribRatio : 0;
   const lastRev = weeklyData[n-1].revenue;
@@ -1581,14 +1649,6 @@ function renderPrediccio() {
       Break-even mensual: <strong style="color:var(--amber)">${eur(beWeek*4.33)}</strong>
     </div>`;
 
-  const avgLast4 = weeklyData.slice(-4).reduce((s,w)=>s+w.revenue,0)/Math.min(4,n);
-  const growthTotal = n>=2?(ys[n-1]-ys[0])/ys[0]*100:0;
-  document.getElementById('kpiPred').innerHTML=
-    kpiCard('Projecció 4 setmanes',eur(projTotal),'regrés lineal','amber')+
-    kpiCard('Mitjana últimes 4 set.',eur(avgLast4),'','neutral')+
-    kpiCard('Creixement total',pct(growthTotal),"des de l'obertura",growthTotal>=0?'up':'down')+
-    kpiCard('Slope setmanal',eur(slope),'€/setmana addicionals',slope>=0?'up':'down')+
-    kpiCard('Break-even setmanal',eur(beWeek),'','neutral');
 }
 // ═══════════════ RÈCORDS ═══════════════
 function renderRecords() {
